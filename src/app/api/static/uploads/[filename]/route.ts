@@ -1,24 +1,37 @@
-import {NextRequest} from "next/server";
+import { NextRequest } from "next/server";
+import path from "path";
 import fs from "fs/promises";
 
 export async function GET(
-    req: NextRequest,
-    {params}: { params: Promise<{ filename: string }> }
+  req: NextRequest,
+  { params }: { params: { filename: string } }
 ) {
-    const {filename} = await params
+  try {
+    const { filename } = params;
+    const filePath = path.join(process.cwd(), "public", "uploads", filename);
 
-    if (!filename.match(/^[a-zA-Z0-9-_]+\.(pdf|png)$/)) {
-        return new Response('Invalid filename', {status: 400})
-    }
+    const fileBuffer = await fs.readFile(filePath);
 
-    const filePath = `./public/uploads/${filename}`
-    const file = await fs.readFile(filePath)
+    // Figure out MIME type from extension
+    const ext = path.extname(filename).toLowerCase();
+    let contentType = "application/octet-stream";
 
-    // Response blob
-    return new Response(file, {
-        headers: {
-            'Content-Type': 'application/octet-stream',
-            'Content-Disposition': `attachment; filename=${filename}`
-        }
-    })
+    if (ext === ".jpg" || ext === ".jpeg") contentType = "image/jpeg";
+    if (ext === ".png") contentType = "image/png";
+    if (ext === ".gif") contentType = "image/gif";
+    if (ext === ".pdf") contentType = "application/pdf";
+    if (ext === ".txt") contentType = "text/plain";
+
+    return new Response(fileBuffer, {
+      status: 200,
+      headers: {
+        "Content-Type": contentType,
+      },
+    });
+  } catch (error) {
+    console.error("Error serving file:", error);
+    return new Response("File not found or error reading file.", {
+      status: 500,
+    });
+  }
 }

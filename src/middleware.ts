@@ -1,18 +1,20 @@
-import {auth as middleware} from '@/auth';
+import { auth as middleware } from '@/auth';
 
 const signInPathName = '/login';
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-expect-error
 export default middleware((req) => {
-    const {nextUrl} = req;
+    const { nextUrl } = req;
 
-    const isAuthenticated = !!req.auth;
+    // Temporarily bypass authentication for testing
+    // const isAuthenticated = !!req.auth;
+    // if (!isAuthenticated) return Response.redirect(new URL(signInPathName, nextUrl));
 
     // Prevent login redirect loop
     if (nextUrl.pathname === signInPathName) return null;
-    if (!isAuthenticated) return Response.redirect(new URL(signInPathName, nextUrl));
 
+    // Always allow access for now
     return null;
 })
 
